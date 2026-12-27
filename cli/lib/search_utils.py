@@ -8,3 +8,8 @@ def load_movies():
 
     return data["movies"]
 
+def load_stopwords():
+    with open("data/stopwords.txt", "r") as file:
+        content = file.read()
+
+    return content.splitlines()

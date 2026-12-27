@@ -1,5 +1,9 @@
 import string
 from nltk.stem import PorterStemmer 
+from lib.search_utils import load_stopwords, load_movies
+
+import pickle
+import os
 
 #Instance for stemmnig
 stemmer = PorterStemmer()
@@ -18,7 +22,7 @@ def tokenize_text(text, stopwords):
 
    return tokens
 
-def keyword_search(movies, query):
+def keyword_search(index, query):
 
    translator = str.maketrans("", "", string.punctuation)
 
@@ -37,26 +41,93 @@ def keyword_search(movies, query):
 
 
    res = []
+   seen = set()
+
+   #The new iterative search which searches the inverted index instead of movies.json
+   for token in query_tokens:
+      doc_ids = index.get_documents(token)
+
+      for doc_id in doc_ids:
+         if doc_id not in seen:
+            movie = index.docmap[doc_id]
+            res.append(movie)
+            seen.add(doc_id)
+
+            if len(res) == 5:
+               return res
+
+   return res
 
 
-   for movie in movies:
-
-      """Compares the given query to the movies in the vast library of movies and
-         make sure to change both of em to lower case and remove punctuation!"""
-      title_tokens = tokenize_text(movie["title"], stopwords)
-
-      if any(query_word in title_word
-            for query_word in query_tokens
-            for title_word in title_tokens): 
-         res.append(movie)
+   """The class of inverted index containing attributes as 
+   index, docmap and stopwords.."""
 
 
-   return res[:5] #only displaying the first 5 search results..
+class InvertedIndex:
+   def __init__(self):
+      self.index = {}
+      self.docmap = {}
+      self.stopwords = load_stopwords()
+
+   #The __add_document function stores the tokens in the 
+   def __add_document(self, doc_id, text):
+      tokens = tokenize_text(text, self.stopwords)
+      #Tokenizing and storing the values in a variable called tokens
+
+      #iterating the tokens and if token not in index value add it to the index set
+      for token in tokens:
+         if token not in self.index:
+            self.index[token] = set()
+
+         self.index[token].add(doc_id)
+
+   
+   def get_documents(self, term):
+      doc_ids = self.index.get(term, set())
+
+      return sorted(doc_ids)
+
+   def build(self):
+      movies = load_movies()
+
+      for movie in movies:
+         doc_id = movie["id"]
+
+         self.docmap[doc_id] = movie
+
+         text = f"{movie['title']} {movie['description']}"
+
+         self.__add_document(doc_id, text)
 
 
-#function to load split words!
-def load_stopwords():
-   with open("data/stopwords.txt", "r") as file:
-       content = file.read()
+   def save(self):
+      with open("cache/index.pk1", "wb") as file:
+         pickle.dump(self.index, file) #Serializes the object and writes it into the file
 
-   return content.splitlines() #split lines splits every new line into a word and stores it in a list whlist you know split!
+      with open("cache/docmap.pk1", "wb") as file:
+         pickle.dump(self.docmap, file)
+
+
+   def load(self):
+      with open("cache/index.pk1", "rb") as file:
+         self.index =  pickle.load(file)
+
+      with open("cache/docmap.pk1", "rb") as file:
+         self.docmap = pickle.load(file)
+
+
+
+   
+
+
+
+
+def build_command():
+   index = InvertedIndex()
+
+   index.build()
+   index.save()
+
+   
+
+
