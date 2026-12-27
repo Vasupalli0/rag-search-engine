@@ -1,6 +1,7 @@
 import string
 from nltk.stem import PorterStemmer 
 from lib.search_utils import load_stopwords, load_movies
+from collections import defaultdict, Counter
 
 import pickle
 import os
@@ -68,6 +69,8 @@ class InvertedIndex:
       self.index = {}
       self.docmap = {}
       self.stopwords = load_stopwords()
+      self.term_frequencies = defaultdict(Counter)
+
 
    #The __add_document function stores the tokens in the 
    def __add_document(self, doc_id, text):
@@ -76,8 +79,11 @@ class InvertedIndex:
 
       #iterating the tokens and if token not in index value add it to the index set
       for token in tokens:
+         self.term_frequencies[doc_id][token] += 1
+
          if token not in self.index:
             self.index[token] = set()
+            
 
          self.index[token].add(doc_id)
 
@@ -101,27 +107,54 @@ class InvertedIndex:
 
 
    def save(self):
-      with open("cache/index.pk1", "wb") as file:
+      with open("cache/index.pkl", "wb") as file:
          pickle.dump(self.index, file) #Serializes the object and writes it into the file
 
-      with open("cache/docmap.pk1", "wb") as file:
+      with open("cache/docmap.pkl", "wb") as file:
          pickle.dump(self.docmap, file)
+
+      with open("cache/term_frequencies.pkl", "wb") as file:
+         pickle.dump(self.term_frequencies, file)
 
 
    def load(self):
-      with open("cache/index.pk1", "rb") as file:
+      with open("cache/index.pkl", "rb") as file:
          self.index =  pickle.load(file)
 
-      with open("cache/docmap.pk1", "rb") as file:
+      with open("cache/docmap.pkl", "rb") as file:
          self.docmap = pickle.load(file)
 
+      with open("cache/term_frequencies.pkl", "rb") as file:
+         self.term_frequencies = pickle.load(file)
+
+   def get_tf(self, doc_id, term):
+      if doc_id in self.term_frequencies:
+         return self.term_frequencies[doc_id][term]
+
+      return self.term_frequencies.get(doc_id, Counter())[term]
+
+def helper(term):
+      tokens = tokenize_text(term)
+
+      if len(tokens) != 1:
+         raise ValueError("Expected exactly one token")
+      return tokens[0]
+
+
+def tf_command(doc_id, term):
+   index = InvertedIndex()
+
+   try:
+      index.load()
+   except FileNotFoundError:
+      print("Index not found, please build it first!")
+      exit(1)
+
+   token = tokenize_text(term, index.stopwords)
+   print(index.get_tf(doc_id, term))
 
 
    
-
-
-
-
 def build_command():
    index = InvertedIndex()
 

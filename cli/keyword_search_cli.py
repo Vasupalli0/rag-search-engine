@@ -1,5 +1,5 @@
 import argparse
-from lib.keyword_search import InvertedIndex, keyword_search, build_command
+from lib.keyword_search import InvertedIndex, keyword_search, build_command, tf_command
 
 
 #importing both the lib files to connect the searching and utils for searching.
@@ -10,13 +10,20 @@ from lib.keyword_search import keyword_search, build_command
 def main() -> None:
     parser = argparse.ArgumentParser(description="Keyword Search CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
+    
     build_parser = subparsers.add_parser(
         "build",
         help="Build the inverted index!!"
     )
 
+
     search_parser = subparsers.add_parser("search", help="Search movies using keywords")
     search_parser.add_argument("query", type=str, help="Search query")
+
+    
+    tf_parser = subparsers.add_parser("tf", help="get term frequency")
+    tf_parser.add_argument("doc_id", type=int, help="Document id")
+    tf_parser.add_argument("term", type=str, help="The term to check")
 
     args = parser.parse_args()
 
@@ -42,6 +49,10 @@ def main() -> None:
 
         case "build":
             build_command()
+
+        case "tf":
+            tf_command(args.doc_id, args.term)
+
             
         case _:
             parser.print_help()
