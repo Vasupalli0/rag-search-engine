@@ -1,4 +1,4 @@
-import string
+import string, math
 from nltk.stem import PorterStemmer 
 from lib.search_utils import load_stopwords, load_movies
 from collections import defaultdict, Counter
@@ -133,8 +133,8 @@ class InvertedIndex:
 
       return self.term_frequencies.get(doc_id, Counter())[term]
 
-def helper(term):
-      tokens = tokenize_text(term)
+def helper(term, stopwords):
+      tokens = tokenize_text(term, stopwords)
 
       if len(tokens) != 1:
          raise ValueError("Expected exactly one token")
@@ -152,6 +152,49 @@ def tf_command(doc_id, term):
 
    token = tokenize_text(term, index.stopwords)
    print(index.get_tf(doc_id, term))
+
+
+def idf_command(term):
+   index = InvertedIndex()
+   try:
+      index.load()
+   except FileNotFoundError:
+      print("Index not found, please build it first!")   
+      exit(1)
+
+   token = helper(term, index.stopwords)
+
+   total_documents = len(index.docmap)
+   document_frequency = len(index.index.get(token, set()))
+
+   if document_frequency == 0:
+      idf = 0
+   else:
+      idf = math.log((total_documents + 1) / (document_frequency + 1))
+
+   print(f"Inverse document frequency of '{term}': {idf:.2f}")
+
+
+def tfidf_command(doc_id, term):
+   index = InvertedIndex()
+   try:
+      index.load()
+   except FileNotFoundError:
+      print("Index not found, please build it first!")
+      exit(1)
+
+   token = helper(term, index.stopwords)
+
+   tf = index.get_tf(doc_id, token)
+
+   total_documents = len(index.docmap)
+   document_frequency = len(index.index.get(token, set()))
+
+   idf = math.log((total_documents + 1)/(document_frequency + 1))
+
+   tfidf = tf*idf
+
+   print(f"TF-IDF score of '{term}' in document '{doc_id}': {tfidf:.2f}")
 
 
    

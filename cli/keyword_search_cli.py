@@ -4,7 +4,7 @@ from lib.keyword_search import InvertedIndex, keyword_search, build_command, tf_
 
 #importing both the lib files to connect the searching and utils for searching.
 from lib.search_utils import load_movies
-from lib.keyword_search import keyword_search, build_command
+from lib.keyword_search import keyword_search, build_command, idf_command, tfidf_command
 
 
 def main() -> None:
@@ -24,6 +24,15 @@ def main() -> None:
     tf_parser = subparsers.add_parser("tf", help="get term frequency")
     tf_parser.add_argument("doc_id", type=int, help="Document id")
     tf_parser.add_argument("term", type=str, help="The term to check")
+
+    idf_parser = subparsers.add_parser("idf", help="Inverted document frequency")
+    idf_parser.add_argument("term", type=str, help="The term to check")
+
+    tfidf_parser = subparsers.add_parser("tfidf", help="The score of a movie!")
+    tfidf_parser.add_argument("doc_id", type=int,  help= "document id")
+    tfidf_parser.add_argument("term", type=str, help="term to check")
+
+    
 
     args = parser.parse_args()
 
@@ -46,6 +55,9 @@ def main() -> None:
             for i, movie in enumerate(res, start=1):
                 print(f"{i}: {movie['title']} ({movie['id']})")
 
+        case "idf":
+            idf_command(args.term)
+
 
         case "build":
             build_command()
@@ -53,7 +65,10 @@ def main() -> None:
         case "tf":
             tf_command(args.doc_id, args.term)
 
-            
+        case "tfidf":
+            tfidf_command(args.doc_id, args.term)
+
+
         case _:
             parser.print_help()
 
