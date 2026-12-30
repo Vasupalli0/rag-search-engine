@@ -4,7 +4,8 @@ from lib.keyword_search import InvertedIndex, keyword_search, build_command, tf_
 
 #importing both the lib files to connect the searching and utils for searching.
 from lib.search_utils import load_movies
-from lib.keyword_search import keyword_search, build_command, idf_command, tfidf_command
+from lib.keyword_search import keyword_search, build_command, idf_command, tfidf_command, bm25_idf_command, bm25_tf_command, k1
+
 
 
 def main() -> None:
@@ -32,7 +33,17 @@ def main() -> None:
     tfidf_parser.add_argument("doc_id", type=int,  help= "document id")
     tfidf_parser.add_argument("term", type=str, help="term to check")
 
-    
+    bm25_idf_parser = subparsers.add_parser(
+        "bm25idf", help="Get the bm25 idf score for a term"
+    )
+    bm25_idf_parser.add_argument("term", type=str, help="Term to get bm25 idf score for")
+
+
+    bm25_tf_parser = subparsers.add_parser("bm25tf", help="Get BM25 TF score for a given document ID and term")
+
+    bm25_tf_parser.add_argument("doc_id", type= int, help="document id")
+    bm25_tf_parser.add_argument("term", type=str, help="Term to get BM25 TF score for")
+    bm25_tf_parser.add_argument("k1", type=float, nargs="?", default=k1, help="Tunable BM25 K1 parameter")
 
     args = parser.parse_args()
 
@@ -68,6 +79,13 @@ def main() -> None:
         case "tfidf":
             tfidf_command(args.doc_id, args.term)
 
+        case "bm25idf":
+            bm25idf = bm25_idf_command(args.term)
+            print(f"BM25 IDF score of '{args.term}': {bm25idf:.2f}")
+
+        case "bm25tf":
+            bm25tf = bm25_tf_command(args.doc_id, args.term, args.k1)
+            print(f"BM25 TF score of '{args.term}' in document '{args.doc_id}': {bm25tf:.2f}")
 
         case _:
             parser.print_help()

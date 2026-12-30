@@ -5,6 +5,9 @@ from collections import defaultdict, Counter
 
 import pickle
 import os
+k1 = 1.5
+b = 0.75
+
 
 #Instance for stemmnig
 stemmer = PorterStemmer()
@@ -133,12 +136,32 @@ class InvertedIndex:
 
       return self.term_frequencies.get(doc_id, Counter())[term]
 
+   def get_bm25_idf(self, term) -> float:
+      total_documents = len(self.docmap)
+      document_frequency = len(self.index.get(term, set()))
+
+      return math.log(
+         ((total_documents - document_frequency + 0.5)
+          / (document_frequency + 0.5)) + 1
+      )
+
+   def get_bm25_tf(self, doc_id, term, k1):
+      tf = self.get_tf(doc_id, term)
+
+      tf_component = (tf*(k1 + 1)) / (tf + k1)
+
+      return tf_component
+   
+
+
+#Tokenizes the list into a single term! bruv ezz
 def helper(term, stopwords):
       tokens = tokenize_text(term, stopwords)
 
       if len(tokens) != 1:
          raise ValueError("Expected exactly one token")
       return tokens[0]
+
 
 
 def tf_command(doc_id, term):
@@ -196,8 +219,34 @@ def tfidf_command(doc_id, term):
 
    print(f"TF-IDF score of '{term}' in document '{doc_id}': {tfidf:.2f}")
 
+def bm25_idf_command(term) -> float:
+   index = InvertedIndex()
 
-   
+   try:
+      index.load()
+   except FileNotFoundError:
+      print("Index not loaded, build it first!")
+      exit(1)
+
+   token = helper(term, index.stopwords)
+
+   return index.get_bm25_idf(token)
+
+def bm25_tf_command(doc_id, term, k1):
+   index = InvertedIndex()
+
+   try:
+      index.load()
+
+   except FileExistsError:
+      print("Index not found, Please build it first")
+      exit(1)
+
+   token = helper(term, index.stopwords)
+
+   return index.get_bm25_tf(doc_id, token, k1)
+
+
 def build_command():
    index = InvertedIndex()
 
