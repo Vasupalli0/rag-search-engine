@@ -26,8 +26,8 @@ The project focuses on understanding and implementing the core components of RAG
 ## Learning Progress
 
 - [x] Preprocessing
-- [ ] TF-IDF
-- [ ] Keyword Search
+- [x] TF-IDF
+- [x] Keyword Search
 - [ ] Semantic Search
 - [ ] Chunking
 - [ ] Hybrid Search
